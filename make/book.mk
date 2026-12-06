@@ -1,4 +1,4 @@
-# make           忠実版と修正版の両方をビルドして pdf/ にコピーし，整合性チェックを行う
+# make           忠実版と修正版の両方をビルドして pdf/ にコピーし，整合性チェックを行う（make -j2 -O で 2 つの版を並列にビルドする）
 # make original  忠実版のみ
 # make revised   修正版のみ
 # make check     両版をビルドしたうえで，ラベル番号・修正 ID・参照などの整合性チェックと，
@@ -20,8 +20,17 @@ VERSIONS := original revised
 
 all: $(VERSIONS) check
 
+# フォント名のデータベース（tex/build/texmf-cache/）を先に作っておく．make -j で 2 つの版を
+# 同時にビルドしたとき，両方の LuaLaTeX が同じデータベースを同時に書かないようにするため．
+FONTDB := tex/build/texmf-cache/.fontdb
+
+$(FONTDB):
+	mkdir -p tex/build
+	$(EMEND)/scripts/tex env TERM=dumb luaotfload-tool --update --quiet
+	touch $@
+
 # 新しく置いた章や記号のファイルにも気づくよう，latexmkrc がファイルの一覧を見ている．
-$(VERSIONS):
+$(VERSIONS): | $(FONTDB)
 	$(EMEND)/scripts/tex latexmk $@.tex
 	mkdir -p pdf
 	cp tex/build/$@.pdf pdf/$@.pdf

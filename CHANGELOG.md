@@ -2,6 +2,13 @@
 
 本のリポジトリの側で対応が要る変更を書く．新しい順．
 
+## make -j2 で 2 つの版を並列にビルドできるようにする
+
+フォント名のデータベースを先に作ってから版をビルドするようにし，`make -j2 -O` で 2 つの版を並列にビルドできるようにした（`-O` は 2 つのログが混ざらないようにする）．
+
+- CI の `make` を `make -j2 -O` にする．
+- CI で，PR のときに `tex/build/` を `actions/cache` で引き継ぐと，latexmk の回数が減る（README の build-pdf.yml の見本）．
+
 ## TeX のイメージを小さくし，devcontainer に対応する
 
 TeX のイメージを，Island of TeX の full（約 2.8GB）から，必要なパッケージだけを取り出した emend のイメージ（`ghcr.io/moshg/emend/texlive`，約 0.5GB）に替えた．TeX のファイルは full のものをそのまま使っているので，PDF は変わらない．取得の時間が短くなる．

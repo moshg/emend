@@ -5,6 +5,7 @@
 LuaLaTeX を Docker で動かす（クラスは本ごとに決める．見本の本は `ltjsbook`．`emend.sty` には `ltjsbook` のときだけ効く補正がある）．TeX をホストに入れる必要はない（ホストに要るのは Docker，`make`，`python3`，`git`）．`make` は本のリポジトリのルートで `common/scripts/tex latexmk …` を実行し，`common/scripts/tex` が本のリポジトリを含む作業ツリーをコンテナにマウントして，その中の `tex/` で latexmk を動かす．`tex/latexmkrc` が読む `common/tex/latexmkrc` が，`common/tex/`（`emend.sty` のある場所）を TeX の探索パスに足す．
 
 - TeX は emend の TeX のイメージ（`ghcr.io/moshg/emend/texlive`．中身は TeX Live 2026．「TeX のイメージ」を参照）で，`devcontainer/Dockerfile` の `FROM` でタグとダイジェストを固定している（`scripts/tex` もそこから読む）．手元でも GitHub Actions でも同じ TeX が動く．最初の `make` でイメージ（約 0.5GB，展開後は約 1GB）が自動で取得される．
+- `make -j2 -O` で 2 つの版を並列にビルドできる（CI はそうしている．`-O` は 2 つのログが混ざらないようにする）．フォント名のデータベースは，両方のビルドの前に一度だけ作る．
 - フォントのキャッシュを `tex/build/texmf-cache/` に残しているので，変更のないときの `make` はすぐ終わる．章のファイルを新しく置いたときは，`latexmkrc` がファイルの一覧の変化に気づいてビルドし直す．
 - コンテナは呼び出したユーザーの権限で動くので，Linux でも `tex/build/` の所有者が root にならない．rootless の Docker や Podman では，コンテナから `tex/` に書き込めないことがある．
 - Docker が使えないとき（`TEX_LOCAL=1` を付けたとき，または Docker のデーモンに接続できないとき）は，ホストの TeX で実行する．devcontainer の中ではこれで，イメージの TeX がそのまま動く．devcontainer の外のホストの TeX には LuaLaTeX と luatexja が要り，バージョンが固定のものと違うと，レイアウトが CI の PDF と少し変わることがある．

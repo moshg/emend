@@ -112,6 +112,21 @@ on:
           grep -rnIiF -f .github/emend-denylist.txt common/ || rc=$?
           if [ "$rc" -eq 0 ]; then echo "::error::common/ に本の情報がある"; exit 1; fi
           if [ "$rc" -ne 1 ]; then echo "::error::禁止語の検査ができなかった"; exit 1; fi
+      # PR では前のビルドの tex/build/ を引き継ぐ（main では毎回ゼロからビルドし，保存だけする）
+      - name: Restore tex/build (PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v5
+        with:
+          path: tex/build
+          key: tex-build-${{ hashFiles('common/scripts/tex') }}-${{ github.sha }}
+          restore-keys: tex-build-${{ hashFiles('common/scripts/tex') }}-
+      - run: make -j2 -O
+      - name: Save tex/build
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
+        uses: actions/cache/save@v5
+        with:
+          path: tex/build
+          key: tex-build-${{ hashFiles('common/scripts/tex') }}-${{ github.sha }}
 ```
 
 **`.devcontainer/devcontainer.json`**（使うなら）: [docs/texlive.md](docs/texlive.md) の「devcontainer」の見本を置く．
