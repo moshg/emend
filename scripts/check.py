@@ -11,7 +11,7 @@
 - 修正版の \\fixat{ID} と corrections/*.md の「### ID」が過不足なく対応する
   （取り下げた ID と「修正版には出ない」ID を考える）．忠実版に修正版の命令がない．
 - 種類が「注記」の項目に「**直さなかった理由**」の欄がある．
-- 忠実版の \\origpage の番号が，修正版にも過不足なくある．
+- 忠実版の \\origpage の番号が，修正版にも過不足なくある（ファイルごとではなく版全体で比べる）．
 - 補完・書き換えの印の置き場所と種類（common/scripts/marks.py）．
 - make sync の衝突の印が修正版に残っていない．
 - しおりの題名から記号が消えていない（hyperref の「Token not allowed in a PDF string」）．
@@ -140,37 +140,48 @@ TABLE_ROW_RE = re.compile(r"^\|\s*(?P<id>[0-9A-Z]+-\d+)\s*\|[^|]*\|(?P<kind>[^|]
 SECTION_RE = re.compile(r"^### (?P<id>[0-9A-Z]+-\d+)\b.*?(?=^### |^## |\Z)", re.MULTILINE | re.DOTALL)
 WITHDRAWN_MARK = "**取り下げ**"
 SUPERSEDED = "**修正版には出ない**:"
-ID_REF_RE = re.compile(r"(?<![0-9A-Za-z.])[0-9A-Z]{1,3}-\d{2}(?![0-9])")
+ID_REF_RE = re.compile(r"(?<![0-9A-Za-z.])[0-9A-Z]{1,3}-\d{2,}(?![0-9])")
 
 
 ORIGPAGE_RE = re.compile(r"\\origpage\{(\d+)\}")
 
 
 def check_origpages() -> list[str]:
-    """忠実版と修正版で，原書のページ境界の印（\\origpage）の番号が同じで，重複がないか．"""
-    from check_original import load
+    """原書のページ境界の印（\\origpage）の番号が，忠実版全体と修正版全体で同じで，修正版に重複がないか（節は別のファイルへ移してよい）．"""
+    from check_original import is_new, load
 
     try:
         synced, _ = load()
     except SystemExit as e:  # 記録がない．ほかの検査の結果も出すため，ここで止めない
         return [str(e.code).removeprefix("NG: ")]
+
+    def pages(root: Path, skip_new: bool) -> dict[str, list[str]]:
+        found: dict[str, list[str]] = {}
+        for tex in sorted(root.rglob("*.tex")):
+            rel = str(tex.relative_to(root))
+            if skip_new and is_new(rel, synced):
+                continue  # まだ修正版に写していない新しい章（check_original.py が知らせる）
+            for n in ORIGPAGE_RE.findall(strip_comments(tex.read_text(encoding="utf-8"))):
+                found.setdefault(n, []).append(rel)
+        return found
+
+    orig = pages(ORIGINAL, skip_new=True)
+    rev = pages(REVISED, skip_new=False)
+
+    def where(n: str) -> str:
+        if n in rev:
+            return "，".join(f"tex/revised/{f}" for f in dict.fromkeys(rev[n]))
+        return "，".join(f"忠実版の tex/original/{f}" for f in dict.fromkeys(orig[n]))
+
     errors: list[str] = []
-    for orig_tex in sorted(ORIGINAL.rglob("*.tex")):
-        rel = orig_tex.relative_to(ORIGINAL)
-        rev_tex = REVISED / rel
-        if not rev_tex.exists():
-            if str(rel) in synced:
-                errors.append(f"忠実版の tex/original/{rel} に対応する修正版の tex/revised/{rel} がない")
-            continue  # まだ修正版に写していない新しい章（check_original.py が知らせる）
-        orig = ORIGPAGE_RE.findall(strip_comments(orig_tex.read_text(encoding="utf-8")))
-        rev = ORIGPAGE_RE.findall(strip_comments(rev_tex.read_text(encoding="utf-8")))
-        missing = sorted(set(orig) - set(rev), key=int)
-        extra = sorted(set(rev) - set(orig), key=int)
-        dup = sorted({n for n in rev if rev.count(n) > 1}, key=int)
-        for what, pages in (("がない", missing), ("が忠実版にないページを指している", extra), ("が重複している", dup)):
-            if pages:
-                listed = "，".join(f"p.{n}" for n in pages)
-                errors.append(f"tex/revised/{rel}: 修正版の原書のページ境界の印（\\origpage）{what}: {listed}")
+    for what, nums in (
+        ("がない", set(orig) - set(rev)),
+        ("が忠実版にないページを指している", set(rev) - set(orig)),
+        ("が重複している", {n for n, files in rev.items() if len(files) > 1}),
+    ):
+        if nums:
+            listed = "，".join(f"p.{n}（{where(n)}）" for n in sorted(nums, key=int))
+            errors.append(f"修正版の原書のページ境界の印（\\origpage）{what}: {listed}")
     return errors
 
 
