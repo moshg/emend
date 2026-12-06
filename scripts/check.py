@@ -65,7 +65,10 @@ def check_labels() -> list[str]:
             continue
         val = m["val"].lstrip("{")  # \tag を使った式は {{{1.22}}} のように括弧が多い
         if m["num"] != val:
-            errors.append(f"{ORIGINAL_AUX.name}: ラベル {m['key']}:{m['num']} の実際の番号が {val} になっている")
+            errors.append(
+                f"{ORIGINAL_AUX.name}: ラベル {m['key']}:{m['num']} の実際の番号が {val} になっている"
+                "（書き起こしで定理や式を取りこぼしたか，重複させている）"
+            )
     return errors
 
 
