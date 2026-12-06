@@ -8,6 +8,7 @@
 | latexmk の共通の設定 | `tex/latexmkrc` |
 | make のターゲット（`make`，`make check`，`make sync` など） | `make/book.mk` |
 | TeX を Docker で動かす | `scripts/tex` |
+| TeX のイメージ（必要なパッケージだけの TeX Live）と devcontainer | `docker/`，`devcontainer/` |
 | 整合性チェック（ラベル番号，参照とリンク，消した参照先，修正 ID，注記，原書のページ境界，しおり，印，衝突の残り） | `scripts/check.py` |
 | 補完・書き換えの印の置き場所と種類の検査 | `scripts/marks.py` |
 | 忠実版の変更が修正版に取り込まれているかの検査と，その取り込み（`make sync`） | `scripts/check_original.py` |
@@ -43,6 +44,7 @@ corrections/                修正のまとめ
 .claude/settings.json       セッションの開始時に common/ を取得し，emend の CLAUDE.md を読み込まない
 .claude/agents/reviewer.md  → ../../common/agents/reviewer.md（シンボリックリンク）
 .github/workflows/build-pdf.yml
+.devcontainer/devcontainer.json  TeX の入った devcontainer（使うなら）
 .github/dependabot.yml      common/ の更新を PR で知らせる
 .github/emend-denylist.txt  common/ に入っていてはいけない語（題名，著者名，リポジトリ名など．1 行に 1 語，空行を入れない）
 ```
@@ -110,7 +112,24 @@ on:
           grep -rnIiF -f .github/emend-denylist.txt common/ || rc=$?
           if [ "$rc" -eq 0 ]; then echo "::error::common/ に本の情報がある"; exit 1; fi
           if [ "$rc" -ne 1 ]; then echo "::error::禁止語の検査ができなかった"; exit 1; fi
+      # PR では前のビルドの tex/build/ を引き継ぐ（main では毎回ゼロからビルドし，保存だけする）
+      - name: Restore tex/build (PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v5
+        with:
+          path: tex/build
+          key: tex-build-${{ hashFiles('common/scripts/tex') }}-${{ github.sha }}
+          restore-keys: tex-build-${{ hashFiles('common/scripts/tex') }}-
+      - run: make -j2 -O
+      - name: Save tex/build
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
+        uses: actions/cache/save@v5
+        with:
+          path: tex/build
+          key: tex-build-${{ hashFiles('common/scripts/tex') }}-${{ github.sha }}
 ```
+
+**`.devcontainer/devcontainer.json`**（使うなら）: [docs/texlive.md](docs/texlive.md) の「devcontainer」の見本を置く．
 
 **`.github/dependabot.yml`**: `common/` の更新を PR で知らせる．`updates:` に次を足す．
 

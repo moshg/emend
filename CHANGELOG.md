@@ -2,6 +2,20 @@
 
 本のリポジトリの側で対応が要る変更を書く．新しい順．
 
+## make -j2 で 2 つの版を並列にビルドできるようにする
+
+フォント名のデータベースを先に作ってから版をビルドするようにし，`make -j2 -O` で 2 つの版を並列にビルドできるようにした（`-O` は 2 つのログが混ざらないようにする）．
+
+- CI の `make` を `make -j2 -O` にする．
+- CI で，PR のときに `tex/build/` を `actions/cache` で引き継ぐと，latexmk の回数が減る（README の build-pdf.yml の見本）．
+
+## TeX のイメージを小さくし，devcontainer に対応する
+
+TeX のイメージを，Island of TeX の full（約 2.8GB）から，必要なパッケージだけを取り出した emend のイメージ（`ghcr.io/moshg/emend/texlive`，約 0.5GB）に替えた．TeX のファイルは full のものをそのまま使っているので，PDF は変わらない．取得の時間が短くなる．
+
+- devcontainer を使うなら，`.devcontainer/devcontainer.json` を置く（`docs/texlive.md` の「devcontainer」）．
+- ビルドが「`File `….sty' not found`」で止まったら，そのパッケージがイメージに入っていない．emend の `docker/packages.txt` に足す（`docs/texlive.md`）．babel で日本語と英語のほかの言語を使う本も同じ（ハイフネーションのパターンが入っていない）．
+
 ## 修正版の番号を原書にそろえる命令をなくす
 
 `\fixskip`，`\addtag`，`\newaddtheorem` をなくした．修正版の番号は修正版の並びのとおりに振る．修正版で番号が原書と変わった定理類には，余白に「原 4.34」と原書の番号が出る（`\label{thm:…}` の番号と実際の番号を比べる）．
