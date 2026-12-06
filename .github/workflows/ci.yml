@@ -34,6 +34,22 @@ jobs:
             example/pdf/original.pdf
             example/pdf/revised.pdf
 
+  # devcontainer/Dockerfile（scripts/tex もここから読む）が，いまの docker/ から作ったイメージを指している
+  # （docker/ を変えたのに，固定しているイメージを差し替え忘れるのを防ぐ）
+  tex-image-pinned:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: devcontainer/Dockerfile のイメージ
+        run: |
+          want="ghcr.io/${GITHUB_REPOSITORY,,}/texlive:$(git rev-parse --short=12 HEAD:docker)@sha256:"
+          img=$(sed -n 's/^FROM //p' devcontainer/Dockerfile)
+          case "$img" in
+            "$want"*) ;;
+            *) echo "::error::devcontainer/Dockerfile のイメージ（$img）が docker/ の今の中身のタグ（${want%@*}）でない（docs/texlive.md）"; exit 1 ;;
+          esac
+
   # 各本の情報を emend に入れない（CLAUDE.md）．本の名前はここにも書けないので，
   # 機械的に見つけられる「ほかのリポジトリへの参照」だけを検査する．本の題名などは本の側の CI が検査する．
   no-book-info:

@@ -1,0 +1,24 @@
+# TeX のイメージに入れる TeX Live のパッケージ（依存は trim.py がたどる）．
+# 1 行に 1 つ以上，# から後はコメント．足したら docs/texlive.md の手順でイメージを作り直す．
+
+# LuaLaTeX と latexmk
+scheme-basic          # TeX と LaTeX の基本（collection-basic，collection-latex）
+collection-luatex
+latexmk
+
+# 日本語（luatexja と，ltjsbook などのクラス，原ノ味フォントと IPAex フォント）
+luatexja
+jsclasses
+bxjscls
+jlreq
+haranoaji
+haranoaji-extra
+ipaex
+lua-ul
+
+# 数学の本でよく使うもの
+collection-latexrecommended
+collection-latexextra
+collection-fontsrecommended
+collection-mathscience
+pgf

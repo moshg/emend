@@ -4,10 +4,13 @@
 # Usage: common/scripts/tex latexmk original.tex
 #        common/scripts/tex lualatex --version
 #
-# TeX Live 2026 (scheme-full) from Island of TeX, pinned by tag and digest so
-# that local builds and CI use exactly the same TeX. docker run pulls it on
-# first use (about 2.8 GB). To update it, see docs/texlive.md.
-image=registry.gitlab.com/islandoftex/images/texlive:TL2026-2026-11-01-full@sha256:07e8062637249c4f780ca59f42cc2ed592bc2dc1db4320769406aee3f98aa70e
+# emend's TeX image (built from docker/: the files of the packages in
+# docker/packages.txt, taken from Island of TeX's TeX Live 2026 scheme-full),
+# pinned by tag and digest in devcontainer/Dockerfile (read here), so that
+# local builds, CI and the devcontainer use exactly the same TeX. docker run pulls it on first use (about 0.5 GB). TEX_IMAGE
+# overrides it, e.g. to compare PDFs with a new image. To update it, see
+# docs/texlive.md.
+image=$(sed -n 's/^FROM //p' "$(dirname "$0")/../devcontainer/Dockerfile")
 #
 # The container sees the whole git work tree that holds the book (the book
 # repository, with emend in common/), so that TeX can read emend.sty there;
@@ -58,4 +61,4 @@ case "$book" in
 esac
 exec docker run --rm --init --user "$(id -u):$(id -g)" -v "$top:/work" -w "/work$sub/tex" \
   -e TINI_KILL_PROCESS_GROUP=1 \
-  -e HOME=/tmp -e TEXMFCACHE=build/texmf-cache "$image" "$@"
+  -e HOME=/tmp -e TEXMFCACHE=build/texmf-cache "${TEX_IMAGE:-$image}" "$@"
