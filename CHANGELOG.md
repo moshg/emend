@@ -2,6 +2,12 @@
 
 本のリポジトリの側で対応が要る変更を書く．新しい順．
 
+## TeX のイメージに tex4ht を入れる
+
+TeX のイメージに tex4ht，make4ht，tex4ebook（と，tex4ht が使う dvisvgm と kastrup，コマンドの `zip`，`tidy`）を入れた．`make4ht -l`，`tex4ebook -l`（LuaLaTeX）で HTML や EPUB を作るのに，Island of TeX の full のイメージ（約 2.8GB）を別に取ってくる必要がなくなった．PDF は変わらない．
+
+- tex4ht を `-l` で，Island of TeX の full のイメージ（`registry.gitlab.com/islandoftex/images/texlive`）で動かしている本は，固定したイメージ（`scripts/tex` の既定）に替えられる．`-l` なしの pdfTeX では動かない（`docs/texlive.md`）．
+
 ## make -j2 で 2 つの版を並列にビルドできるようにする
 
 フォント名のデータベースを先に作ってから版をビルドするようにし，`make -j2 -O` で 2 つの版を並列にビルドできるようにした（`-O` は 2 つのログが混ざらないようにする）．

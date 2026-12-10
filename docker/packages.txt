@@ -22,3 +22,11 @@ collection-latexextra
 collection-fontsrecommended
 collection-mathscience
 pgf
+
+# HTML と EPUB（tex4ht と，それを動かす make4ht，tex4ebook）．dvisvgm は tex4ht が図や数式を SVG に
+# するのに，kastrup は tex4ht が binhex.tex を読むのに使うが，どちらも tex4ht の依存に入っていない
+tex4ht
+make4ht
+tex4ebook
+dvisvgm
+kastrup
