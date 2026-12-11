@@ -34,6 +34,7 @@ Docker の代わりに Podman でもよい（`scripts/tex` は `docker` コマ�
 `docker/Dockerfile` が作る．[Island of TeX](https://gitlab.com/islandoftex/images/texlive) の TeX Live のイメージ（`registry.gitlab.com/islandoftex/images/texlive` の full．日付つきのタグとダイジェストで固定）から，`docker/packages.txt` に書いたパッケージと，その依存のファイルだけを `docker/trim.py` で取り出し，Debian（`debian:trixie-slim`．ダイジェストで固定）の上に置く．
 
 - TeX のファイルは full のイメージのものをそのまま使う（LuaLaTeX のフォーマットも full を作ったときのもの）．`packages.txt` のパッケージだけで組める本なら，full のイメージを直接使うのと同じ PDF ができる．イメージは full の約 2.8GB に対して約 0.5GB になる．
+- tex4ht と，それを動かす `make4ht`，`tex4ebook`，図や数式を SVG にする dvisvgm も入っていて（取り込んだ PDF や EPS の図は ghostscript で PNG にする），HTML や EPUB もこのイメージで作れる（EPUB をまとめる `zip` と，目次などを整える `tidy` も入れている）．ただし `make4ht -l`，`tex4ebook -l` のように LuaLaTeX（DVI を出す dvilualatex）で動かす（`-l` を付けないと pdfTeX で動くが，このイメージには pdfTeX のフォーマットがない）．また tex4ht は luatexja を読み込ませないので，`ltjsbook` などの luatexja のクラスの本は，そのクラスの代わりを用意しないと組めない．
 - full にあって，このイメージにないもの: `packages.txt` にないパッケージ，日本語と英語のほかの言語のハイフネーションのパターン（babel でほかの言語を使うなら，その `hyph-…` か `collection-lang…` を足す），OS のフォント．
 - `docker/` を変えて push すると（PR のブランチでもよい），GitHub Actions の「TeX image」が amd64 と arm64 のイメージを作って GHCR に置く．タグは `docker/` の git のツリーのハッシュの先頭 12 文字で，同じタグのイメージが既にあれば作り直さない．ジョブのまとめ（Summary）に `image=…@sha256:…` が出るので，それを `devcontainer/Dockerfile` の `FROM` に書く．CI（`tex-image-pinned`）は，それが今の `docker/` のタグを指していることを検査する．
 - GHCR のパッケージ（`emend/texlive`）は公開にしておく（非公開だと，本のリポジトリの CI と手元から取得できない）．
